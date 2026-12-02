@@ -16850,6 +16850,7 @@ function stepCine(dt) {
   }
   if (CINE.doc) docStep(T, dt); else cineTitle(CINE.title, CINE.sub, tA);
   cineScoreStep(T, b);
+  musStep(dt);
 
   if (CINE.t >= CINE.dur + 1.0) stopShot(true);
 }
@@ -16871,7 +16872,92 @@ function cineTitle(ttl, sub, alpha) {
    orbital resonances; nothing here is a sample. */
 const SCORE = { on: false, drone: null, gain: null, filt: null, last: -1, wasOn: false };
 
+/* ------------------------------------------------- the recorded score */
+/* Two composed pieces for the narrated films (music/score1.mp3 for the Solar
+   System, score2.mp3 for the deep universe and the black hole). The music
+   sits under the narrator and rises between lines. */
+const MUS = { on: false, part: 0, el: [null, null], src: [null, null], g: [null, null], lvl: [0, 0],
+  files: ['music/score1.mp3', 'music/score2.mp3'], stopT: 0 };
+
+function musEl(i) {
+  if (!MUS.el[i]) {
+    const e = new Audio();
+    e.loop = true; e.preload = 'auto'; e.playsInline = true; e.setAttribute('playsinline', '');
+    e.src = MUS.files[i];
+    MUS.el[i] = e;
+  }
+  return MUS.el[i];
+}
+function musRoute(i) {
+  if (MUS.src[i] || !AUDIO.ctx) return;
+  try {
+    MUS.src[i] = AUDIO.ctx.createMediaElementSource(musEl(i));
+    MUS.g[i] = AUDIO.ctx.createGain();
+    MUS.g[i].gain.value = 0;
+    MUS.src[i].connect(MUS.g[i]);
+    MUS.g[i].connect(AUDIO.ctx.destination);
+    if (REC.on && REC.dest) MUS.g[i].connect(REC.dest);
+  } catch (e) { MUS.src[i] = null; }
+}
+function musLevel(i, v) {
+  MUS.lvl[i] = v;
+  if (MUS.g[i]) { MUS.g[i].gain.value = v; try { MUS.el[i].volume = 1; } catch (e) {} }
+  else if (MUS.el[i]) { try { MUS.el[i].volume = Math.max(0, Math.min(1, v)); } catch (e) {} }
+}
+/** Must be called inside the tap that starts the film, or phones stay silent. */
+function musStart(part) {
+  clearTimeout(MUS.stopT);
+  if (audioInit() && AUDIO.ctx.state === 'suspended') { try { AUDIO.ctx.resume(); } catch (e) {} }
+  MUS.on = true; MUS.part = part;
+  for (let i = 0; i < 2; i++) {
+    const el = musEl(i);
+    musRoute(i);
+    musLevel(i, 0);
+    try { el.currentTime = 0; } catch (e) {}
+    let pr;
+    try { pr = el.play(); } catch (e) {}
+    /* the other piece is only being unlocked for later */
+    if (i !== part) {
+      const park = () => { if (MUS.part !== i || !MUS.on) { try { el.pause(); el.currentTime = 0; } catch (e) {} } };
+      if (pr && pr.then) pr.then(park, () => {}); else park();
+    } else if (pr && pr.catch) pr.catch(() => {});
+  }
+}
+function musStep(dt) {
+  if (!MUS.on) return;
+  const fall = DOC.film && DOC.film.id === 'fall';
+  const part = fall ? 1 : (DOC.cur >= 8 ? 1 : 0);
+  if (part !== MUS.part) {
+    MUS.part = part;
+    const el = musEl(part);
+    try { el.currentTime = 0; const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
+  }
+  /* under the voice while it speaks, up in the gaps */
+  const speaking = DOC.on && DOC.speaking && !DOC.muted;
+  const base = speaking ? 0.32 : 0.72;
+  for (let i = 0; i < 2; i++) {
+    const want = i === MUS.part ? base : 0;
+    const k = Math.min(1, dt * (want > MUS.lvl[i] ? 0.55 : 0.9));
+    musLevel(i, MUS.lvl[i] + (want - MUS.lvl[i]) * k);
+    if (i !== MUS.part && MUS.lvl[i] < 0.004 && MUS.el[i] && !MUS.el[i].paused) { try { MUS.el[i].pause(); } catch (e) {} }
+  }
+}
+function musStop() {
+  if (!MUS.on) return;
+  MUS.on = false;
+  let n = 0;
+  const down = () => {
+    if (MUS.on) return;
+    n++;
+    for (let i = 0; i < 2; i++) musLevel(i, MUS.lvl[i] * 0.72);
+    if (n < 14) MUS.stopT = setTimeout(down, 90);
+    else for (let i = 0; i < 2; i++) { musLevel(i, 0); try { MUS.el[i] && MUS.el[i].pause(); } catch (e) {} }
+  };
+  down();
+}
+
 function cineScoreStart() {
+  if (CINE.doc) { musStart(DOC.film && DOC.film.id === 'fall' ? 1 : 0); return; }
   if (!audioInit()) return;
   const ac = AUDIO.ctx;
   if (ac.state === 'suspended') ac.resume();
@@ -16910,6 +16996,7 @@ function cineScoreStart() {
 }
 
 function cineScoreStop() {
+  musStop();
   if (!SCORE.on) return;
   const ac = AUDIO.ctx;
   SCORE.gain.gain.setTargetAtTime(0, ac.currentTime, 0.9);
@@ -20738,7 +20825,7 @@ function missionsInit() {
   alertsLoad();
   wireArtBar(); wireOwBar(); wireRec(); wireDoc(); wireDeep(); wireDeepPoi(); wireTonight(); wireEpoch(); wireFall();
   MIS.ready = true;
-  window.__MIS__ = { TON, tonOpen, tonShow, tonCompute, EPOCH, epStart, epStop, epSet, epPlay, fallStart, deepPoiGo, deepPoiPlay, xpOpen, CINE, BH, DEEPV, deepOpen, deepGallery, DOC, docStart, docStop, docJump, ART, OW, REC, ALERTS, artStart, artStop, artState, artKm, owScan, owShowRing, owShowTrain,
+  window.__MIS__ = { MUS, TON, tonOpen, tonShow, tonCompute, EPOCH, epStart, epStop, epSet, epPlay, fallStart, deepPoiGo, deepPoiPlay, xpOpen, CINE, BH, DEEPV, deepOpen, deepGallery, DOC, docStart, docStop, docJump, ART, OW, REC, ALERTS, artStart, artStop, artState, artKm, owScan, owShowRing, owShowTrain,
     owShowDebris, owWatchPair, owClearScene, owStats, recStart, recStop, passIcs, passAlert, passShare, missionHash,
     recCinemaShot, alertFire };
 }
@@ -21809,6 +21896,7 @@ function recStart(opts = {}) {
       for (const t of REC.dest.stream.getAudioTracks()) stream.addTrack(t);
       if (typeof docRoute === 'function') docRoute();
       if (DOC.ngain) DOC.ngain.connect(REC.dest);
+      for (const mg of MUS.g) if (mg) mg.connect(REC.dest);
     } catch (e) { REC.dest = null; }
   }
   REC.mime = recPickMime();
