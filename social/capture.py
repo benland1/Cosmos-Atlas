@@ -110,6 +110,9 @@ def render(spec, out, site, scale, gl):
         pg.wait_for_timeout(2500)
         pg.evaluate("()=>{const b=[...document.querySelectorAll('button')].find(x=>/begin/i.test(x.textContent)); b.click();}")
         pg.wait_for_timeout(6000)          # render loop starts, shaders warm, first textures arrive
+        pg.evaluate("""async () => { await document.fonts.ready;
+          await Promise.all(['400 40px Michroma', '800 40px "Exo 2"', '600 40px "Exo 2"', '400 20px "Share Tech Mono"']
+            .map(f => document.fonts.load(f).catch(() => null))); }""")
         pg.evaluate("(d)=>{ window.__VC.dur = d; window.__VC.freeze(); }", dur)
 
         setup = pg.evaluate(r"""(spec) => { const M = window.__MIS__, C = window.COSMOS, r = {};

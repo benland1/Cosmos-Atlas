@@ -48,19 +48,31 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://upload.wikimedia.org" crossorigin>
+<link rel="preload" href="fonts/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/exo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/share-tech-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>/* Type: Michroma (Apollo-era wide display), Exo 2 (reading), Share Tech Mono (readouts). SIL OFL, see fonts/LICENSE.txt */
+@font-face{font-family:"Michroma";src:url(fonts/michroma-latin-400-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Exo 2";src:url(fonts/exo-2-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Exo 2";src:url(fonts/exo-2-latin-ext-wght-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Share Tech Mono";src:url(fonts/share-tech-mono-latin-400-normal.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap;size-adjust:106%}
+</style>
 <style>*{margin:0;padding:0;box-sizing:border-box}
 :root{
   --bg:#04060d; --ink:#e8eefc; --dim:#8a97b8; --dimmer:#5b6890;
   --acc:#66d9ff; --acc2:#ffb46b; --warm:#ff8a4c;
   --panel:rgba(8,13,26,.72); --edge:rgba(120,170,235,.18);
-  --mono:"SF Mono",ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
-  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --mono:"Share Tech Mono","SF Mono",ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+  --sans:"Exo 2",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --display:"Michroma","Exo 2",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --f:var(--sans); --fm:var(--mono);
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
   --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
 }
 html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
-  font-family:var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+  font-family:var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none;font-synthesis-weight:none}
 canvas{display:block;position:fixed;inset:0;touch-action:none}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
 .lbl{position:absolute;transform:translate(-50%,-50%);font:500 11px/1 var(--mono);
@@ -1158,6 +1170,23 @@ body.fallmode #cinettl{text-shadow:0 1px 12px #000,0 0 4px #000,0 0 2px #000}
 @media (max-width:440px){ #brand{display:none} }
 body.bdaylink #onboard{display:none!important}
 body.bdayopen #ladder,body.bdayopen #relbar,body.bdayopen #lcbar{display:none!important}
+</style>
+<style>/* ---- display type: Michroma is wide and single-weight, so sizes run ~18% smaller than the light sans they replace */
+#brand h1{font:400 12px/1.2 var(--display);letter-spacing:.16em}
+#boot .bwm b{font:400 13px/1.25 var(--display);letter-spacing:.12em;text-transform:uppercase}
+#boot .bep{font:400 clamp(21px,3.5vw,35px)/1.15 var(--display);letter-spacing:.01em}
+#info h2{font:400 21px/1.2 var(--display);letter-spacing:.02em}
+#tourcard h3{font:400 18px/1.3 var(--display);letter-spacing:.02em}
+#events h2,#saved h2,#bday h2{font:400 18px/1.2 var(--display);letter-spacing:.03em}
+#recdone h3{font:400 16px/1.3 var(--display);letter-spacing:.03em}
+#cinettl h3{font:400 clamp(18px,2.5vw,34px)/1.2 var(--display);letter-spacing:.02em}
+body.doc #cinettl h3{font-family:var(--display);font-weight:400;font-size:clamp(11px,.95vw,14px);line-height:1.6;letter-spacing:.16em;margin-bottom:12px}
+#ladder .big{font:400 17px/1 var(--display)}
+#tlbar .yr{font:400 18px/1 var(--display)}
+.arbig b{font:400 31px/1 var(--display);letter-spacing:.01em}
+.owgrid b{font:400 15px/1.15 var(--display)}
+#bday .bdstar{font:400 30px/1.15 var(--display);letter-spacing:.01em}
+#epttl{font-family:var(--display);font-weight:400;font-size:14px;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -22289,6 +22318,7 @@ function recStart(opts = {}) {
   REC.kind = opts.kind || '';
   REC.font = getComputedStyle(document.documentElement).getPropertyValue('--sans').trim() || 'system-ui, sans-serif';
   REC.mono = getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'ui-monospace, monospace';
+  REC.disp = getComputedStyle(document.documentElement).getPropertyValue('--display').trim() || REC.font;
   $('#recpill').classList.add('show');
   $('#tRec') && $('#tRec').classList.add('on');
   return true;
@@ -22326,7 +22356,7 @@ function recFrame() {
   ctx.fillStyle = g; ctx.fillRect(0, Ht - 360 * s, Wd, 360 * s);
 
   const F = REC.font, M = REC.mono;
-  recText(ctx, 'C O S M O S   A T L A S', Wd / 2, 118 * s, `500 ${26 * s}px ${M}`, 'rgba(160,200,255,.85)', 'center', 0);
+  recText(ctx, 'C O S M O S   A T L A S', Wd / 2, 118 * s, `400 ${21 * s}px ${REC.disp}`, 'rgba(160,200,255,.85)', 'center', 0);
 
   if (REC.kind === 'artemis' && ART.cur.ms) {
     const st = ART.cur;
@@ -22349,18 +22379,18 @@ function recFrame() {
     const a = el ? +getComputedStyle(el).opacity : 0;
     if (a > 0.02 && CINE.title) {
       ctx.globalAlpha = a;
-      recWrap(ctx, CINE.title, Wd / 2, Ht * 0.7, Wd - 160 * s, 64 * s, `300 ${54 * s}px ${F}`, '#f4f7ff');
+      recWrap(ctx, CINE.title, Wd / 2, Ht * 0.7, Wd - 160 * s, 60 * s, `400 ${42 * s}px ${REC.disp}`, '#f4f7ff');
       if (CINE.sub) recWrap(ctx, CINE.sub, Wd / 2, Ht * 0.7 + 150 * s, Wd - 200 * s, 40 * s, `300 ${30 * s}px ${F}`, 'rgba(205,215,235,.9)');
       ctx.globalAlpha = 1;
     }
   } else {
     const name = OW.pair ? OW.caption : (W.focus ? W.focus.name : REC.title);
-    recText(ctx, name || '', Wd / 2, 196 * s, `300 ${54 * s}px ${F}`, '#f4f7ff', 'center');
+    recText(ctx, name || '', Wd / 2, 196 * s, `400 ${44 * s}px ${REC.disp}`, '#f4f7ff', 'center');
     const d = new Date(W.time);
     recText(ctx, d.toISOString().slice(0, 16).replace('T', '  ') + ' UTC', Wd / 2, 246 * s,
       `400 ${24 * s}px ${M}`, 'rgba(180,195,225,.8)', 'center');
   }
-  recText(ctx, 'cosmos.cool', Wd / 2, Ht - 96 * s, `500 ${40 * s}px ${F}`, 'rgba(255,255,255,.92)', 'center');
+  recText(ctx, 'cosmos.cool', Wd / 2, Ht - 96 * s, `400 ${32 * s}px ${REC.disp}`, 'rgba(255,255,255,.92)', 'center');
 
   const el = (now - REC.t0) / 1000;
   $('#recT').textContent = `${Math.floor(el / 60)}:${String(Math.floor(el % 60)).padStart(2, '0')}`;
@@ -22371,7 +22401,7 @@ function recFrame() {
     ctx.fillStyle = `rgba(3,6,14,${Math.min(0.92, u * 1.6)})`;
     ctx.fillRect(0, 0, Wd, Ht);
     ctx.globalAlpha = Math.min(1, u * 2);
-    recText(ctx, 'cosmos.cool', Wd / 2, Ht / 2, `300 ${110 * s}px ${F}`, '#ffffff', 'center', 30);
+    recText(ctx, 'cosmos.cool', Wd / 2, Ht / 2, `400 ${80 * s}px ${REC.disp}`, '#ffffff', 'center', 30);
     recText(ctx, 'the whole universe, in your browser', Wd / 2, Ht / 2 + 80 * s, `400 ${32 * s}px ${F}`, 'rgba(190,205,235,.9)', 'center');
     ctx.globalAlpha = 1;
     if (u >= 1 && REC.mr && REC.mr.state === 'recording') {
@@ -24665,8 +24695,9 @@ boot().catch(err => {
       g.strokeStyle = gr; g.lineWidth = 2;
       g.beginPath(); g.moveTo(cx - dx * L, cy - dy * L); g.lineTo(cx + dx * L, cy + dy * L); g.stroke();
     }
-    const sans = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const mono = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+    const sans = '"Exo 2", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const mono = '"Share Tech Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+    const disp = '"Michroma", ' + sans;
     g.textAlign = 'center';
     g.fillStyle = '#66d9ff'; g.font = `500 26px ${mono}`;
     if ('letterSpacing' in g) g.letterSpacing = '6px';
@@ -24674,7 +24705,8 @@ boot().catch(err => {
     if ('letterSpacing' in g) g.letterSpacing = '0px';
     let size = 140;
     g.fillStyle = '#e8eefc';
-    do { g.font = `200 ${size}px ${sans}`; size -= 6; } while (g.measureText(r.best.name).width > W - 140 && size > 60);
+    size = 112;
+    do { g.font = `400 ${size}px ${disp}`; size -= 6; } while (g.measureText(r.best.name).width > W - 140 && size > 48);
     g.fillText(r.best.name, cx, 830);
     g.fillStyle = '#ffb46b'; g.font = `300 54px ${sans}`;
     g.fillText('left it the year I was born.', cx, 910);
