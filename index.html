@@ -10003,8 +10003,173 @@ function getCraftModel(key) {
   g.visible = false;
   W.realms.SOLAR.root.add(g);
   CRAFT3D.models[key] = g;
+  if (CRAFT_REAL[key]) craftRealLoad(key, g);
   return g;
 }
+
+
+/* ------------------------------------------------------- real vehicles
+   For the station and Hubble the generated stand-ins give way to NASA's own
+   models (models/*.glb, from NASA's 3D resources, compressed). They are loaded
+   only when someone actually goes to look, and are lit by the same Sun as
+   everything else plus the light coming up off the Earth. */
+const CRAFT_REAL = {
+  iss:    { url: 'models/iss.glb', rot: [0, 0, 0], span: 109 },
+  hubble: { url: 'models/hubble.glb', rot: [Math.PI / 2, 0, 0], span: 13.2 },
+};
+CRAFT3D.earthDir = new THREE.Vector3(0, -1, 0);
+CRAFT3D.earthK = { value: 0.5 };
+
+const CRAFT_REAL_VS = `
+${LDVP}
+varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+void main(){
+  vUv = uv;
+  vN = normalize(mat3(modelMatrix) * normal);
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vW = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+${LDV}
+}`;
+const CRAFT_REAL_FS = `
+${LDFP}
+uniform vec3 uSun, uColor, uEarthDir, uEmis;
+uniform float uMetal, uRough, uHasMap, uHasN, uEarthK, uAlpha, uNScale;
+uniform sampler2D map; uniform sampler2D normalMap;
+varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+void main(){
+${LDF}
+  vec3 N = normalize(vN);
+  vec3 V = normalize(cameraPosition - vW);
+  if (!gl_FrontFacing) N = -N;
+  if (uHasN > 0.5) {
+    /* tangent frame from screen-space derivatives: the models carry no tangents */
+    vec3 dp1 = dFdx(vW), dp2 = dFdy(vW);
+    vec2 du1 = dFdx(vUv), du2 = dFdy(vUv);
+    vec3 dp2p = cross(dp2, N), dp1p = cross(N, dp1);
+    vec3 T = dp2p * du1.x + dp1p * du2.x;
+    vec3 B = dp2p * du1.y + dp1p * du2.y;
+    float inv = inversesqrt(max(dot(T, T), dot(B, B)) + 1e-20);
+    vec3 n = texture2D(normalMap, vUv).xyz * 2.0 - 1.0;
+    n.xy *= uNScale;
+    N = normalize(T * inv * n.x + B * inv * n.y + N * n.z);
+  }
+  vec4 tex = uHasMap > 0.5 ? texture2D(map, vUv) : vec4(1.0);
+  vec3 base = uColor * tex.rgb;
+  float a = uAlpha * tex.a;
+  if (a < 0.02) discard;
+
+  vec3 L = normalize(uSun - vW);
+  float nl = max(dot(N, L), 0.0);
+  float nv = max(dot(N, V), 1e-3);
+  vec3 H = normalize(L + V);
+  float nh = max(dot(N, H), 0.0), vh = max(dot(V, H), 0.0);
+  float r = clamp(uRough, 0.08, 1.0), a2 = r * r * r * r;
+  float d = nh * nh * (a2 - 1.0) + 1.0;
+  float D = a2 / (3.14159 * d * d);
+  float k = (r + 1.0) * (r + 1.0) / 8.0;
+  float G = (nl / (nl * (1.0 - k) + k)) * (nv / (nv * (1.0 - k) + k));
+  vec3 F0 = mix(vec3(0.04), base, uMetal);
+  vec3 F = F0 + (1.0 - F0) * pow(1.0 - vh, 5.0);
+  vec3 spec = min(D * G * F / (4.0 * nl * nv + 1e-3), vec3(2.5));
+  vec3 diff = base * (1.0 - uMetal);
+  /* raw sunlight, with nothing to scatter it: hard, bright, black shadows */
+  vec3 c = (diff + spec * 0.8) * nl * 1.55;
+
+  /* earthshine: a huge soft light from below, blue-white, and its reflection */
+  vec3 earthCol = vec3(0.34, 0.50, 0.82) * uEarthK;
+  float ne = dot(N, uEarthDir) * 0.5 + 0.5;
+  c += diff * earthCol * ne * ne * 0.55;
+  vec3 R = reflect(-V, N);
+  float er = smoothstep(-0.25, 0.45, dot(R, uEarthDir));
+  vec3 Fe = F0 + (1.0 - F0) * pow(1.0 - nv, 5.0);
+  c += Fe * earthCol * er * (1.0 - r * 0.75) * 0.9;
+  c += base * 0.012 + uEmis;
+  gl_FragColor = vec4(c, a);
+}`;
+
+function craftRealMat(src) {
+  const blend = !!src.transparent;
+  const name = (src.name || '').toLowerCase();
+  let metal = src.metalness == null ? 0.2 : src.metalness;
+  let rough = src.roughness == null ? 0.6 : src.roughness;
+  /* the exported factors are generic; the material names say what things are */
+  if (/panel/.test(name)) { metal = 0.3; rough = 0.3; }            // solar cells: glassy, not mirrors
+  else if (/foil|shiny|metal/.test(name)) { metal = Math.max(metal, 0.75); rough = Math.min(rough, 0.34); }
+  else if (/dull|white|ao_/.test(name)) { metal = Math.min(metal, 0.12); rough = Math.max(rough, 0.72); }
+  const m = new THREE.ShaderMaterial({
+    vertexShader: CRAFT_REAL_VS, fragmentShader: CRAFT_REAL_FS,
+    uniforms: {
+      uSun: { value: CRAFT3D.sun },
+      uEarthDir: { value: CRAFT3D.earthDir },
+      uEarthK: CRAFT3D.earthK,
+      uColor: { value: src.color ? src.color.clone() : new THREE.Color(1, 1, 1) },
+      uEmis: { value: new THREE.Color(0, 0, 0) },
+      uMetal: { value: metal }, uRough: { value: rough },
+      uHasMap: { value: src.map ? 1 : 0 }, map: { value: src.map || null },
+      uHasN: { value: src.normalMap ? 1 : 0 }, normalMap: { value: src.normalMap || null },
+      uNScale: { value: src.normalScale ? src.normalScale.x : 1 },
+      uAlpha: { value: blend ? (src.opacity == null ? 1 : src.opacity) : 1 },
+    },
+    side: THREE.DoubleSide, transparent: blend, depthWrite: !blend,
+  });
+  m.extensions = { derivatives: true };
+  return m;
+}
+
+function craftLibLoad() {
+  if (window.CosmosGLTF) return Promise.resolve();
+  if (CRAFT3D.libP) return CRAFT3D.libP;
+  CRAFT3D.libP = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'lib/gltf.js';
+    s.onload = () => (window.CosmosGLTF ? res() : rej(new Error('loader missing')));
+    s.onerror = () => { CRAFT3D.libP = null; rej(new Error('loader did not load')); };
+    document.head.appendChild(s);
+  });
+  return CRAFT3D.libP;
+}
+
+/** Fetch the real model for a group; until it arrives (or fails) the group
+ *  keeps its generated stand-in hidden, so nobody sees one turn into the other. */
+function craftRealLoad(key, g) {
+  const def = CRAFT_REAL[key];
+  if (!def || g.userData.realState) return;
+  g.userData.realState = 'loading';
+  const stand = g.children.slice();
+  for (const c of stand) c.visible = false;
+  const giveUp = setTimeout(() => {
+    if (g.userData.realState === 'loading') for (const c of stand) c.visible = true;
+  }, 15000);
+  craftLibLoad().then(() => new Promise((res, rej) => {
+    const L = new window.CosmosGLTF.GLTFLoader();
+    L.setMeshoptDecoder(window.CosmosGLTF.MeshoptDecoder);
+    L.load(def.url, res, undefined, rej);
+  })).then(gltf => {
+    clearTimeout(giveUp);
+    const root = gltf.scene;
+    const made = new Map();
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      const src = o.material;
+      if (!made.has(src)) made.set(src, craftRealMat(src));
+      o.material = made.get(src);
+      o.frustumCulled = false;
+    });
+    root.rotation.set(def.rot[0], def.rot[1], def.rot[2]);
+    for (const c of stand) g.remove(c);
+    g.add(root);
+    g.userData.wings = null;
+    g.userData.realState = 'ready';
+  }).catch(err => {
+    clearTimeout(giveUp);
+    console.warn('craft model', key, err && err.message);
+    g.userData.realState = 'failed';
+    for (const c of stand) c.visible = true;
+  });
+}
+/** Start fetching a vehicle before the camera gets there. */
+function craftPreload(key) { const g = getCraftModel(key); return g; }
 
 /* ------------------------------------------------------------- update */
 const _c3p = new THREE.Vector3(), _c3v = new THREE.Vector3(),
@@ -10087,6 +10252,15 @@ function updateCraftModels() {
   const earthy = focus.satIndex != null || focus.iss ||
                  /tiangong|hubble|webb|jwst/i.test(focus.name || '');
   model.quaternion.copy(earthy ? lvlhOrient(focus, _c3p, W.time) : sunOrient(rel));
+
+  // light coming up off the Earth, for the real models
+  W.byId.get('earth').getPos(_c3e);
+  CRAFT3D.earthDir.copy(_c3e).sub(_c3p);
+  const eDist = CRAFT3D.earthDir.length();
+  CRAFT3D.earthDir.normalize();
+  /* how much of the Earth below is in daylight, fading out far from home */
+  const day = 0.5 - 0.5 * CRAFT3D.earthDir.dot(_c3s.copy(_c3e).negate().normalize());
+  CRAFT3D.earthK.value = THREE.MathUtils.clamp(day * 1.25, 0.03, 1) * Math.min(1, 2.5e7 / Math.max(eDist, 1));
 
   // rotate the solar wings about their long axis to face the Sun
   const wings = model.userData.wings;
@@ -20831,8 +21005,10 @@ function missionsInit() {
   owInit();
   alertsLoad();
   wireArtBar(); wireOwBar(); wireRec(); wireDoc(); wireDeep(); wireDeepPoi(); wireTonight(); wireEpoch(); wireFall();
+  /* have the station ready before anyone starts the tour */
+  setTimeout(() => { try { craftPreload('iss'); } catch (e) {} }, 7000);
   MIS.ready = true;
-  window.__MIS__ = { MUS, TON, tonOpen, tonShow, tonCompute, EPOCH, epStart, epStop, epSet, epPlay, fallStart, deepPoiGo, deepPoiPlay, xpOpen, CINE, BH, DEEPV, deepOpen, deepGallery, DOC, docStart, docStop, docJump, ART, OW, REC, ALERTS, artStart, artStop, artState, artKm, owScan, owShowRing, owShowTrain,
+  window.__MIS__ = { CRAFT3D, craftPreload, satObject, findSat, MUS, TON, tonOpen, tonShow, tonCompute, EPOCH, epStart, epStop, epSet, epPlay, fallStart, deepPoiGo, deepPoiPlay, xpOpen, CINE, BH, DEEPV, deepOpen, deepGallery, DOC, docStart, docStop, docJump, ART, OW, REC, ALERTS, artStart, artStop, artState, artKm, owScan, owShowRing, owShowTrain,
     owShowDebris, owWatchPair, owClearScene, owStats, recStart, recStop, passIcs, passAlert, passShare, missionHash,
     recCinemaShot, alertFire };
 }
