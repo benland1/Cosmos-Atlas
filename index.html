@@ -16877,7 +16877,7 @@ const SCORE = { on: false, drone: null, gain: null, filt: null, last: -1, wasOn:
    System, score2.mp3 for the deep universe and the black hole). The music
    sits under the narrator and rises between lines. */
 const MUS = { on: false, part: 0, el: [null, null], src: [null, null], g: [null, null], lvl: [0, 0],
-  files: ['music/score1.mp3', 'music/score2.mp3'], stopT: 0 };
+  files: ['music/score1.mp3?v=2', 'music/score2.mp3?v=2'], stopT: 0 };
 
 function musEl(i) {
   if (!MUS.el[i]) {
@@ -16925,6 +16925,10 @@ function musStart(part) {
 }
 function musStep(dt) {
   if (!MUS.on) return;
+  /* the atlas's ambient synth drone must not hum along under the score */
+  if (AUDIO.master && AUDIO.master.gain.value > 0.001) {
+    try { AUDIO.master.gain.cancelScheduledValues(AUDIO.ctx.currentTime); AUDIO.master.gain.value = 0; } catch (e) {}
+  }
   const fall = DOC.film && DOC.film.id === 'fall';
   const part = fall ? 1 : (DOC.cur >= 8 ? 1 : 0);
   if (part !== MUS.part) {
@@ -16934,7 +16938,7 @@ function musStep(dt) {
   }
   /* under the voice while it speaks, up in the gaps */
   const speaking = DOC.on && DOC.speaking && !DOC.muted;
-  const base = speaking ? 0.32 : 0.72;
+  const base = speaking ? 0.36 : 0.85;
   for (let i = 0; i < 2; i++) {
     const want = i === MUS.part ? base : 0;
     const k = Math.min(1, dt * (want > MUS.lvl[i] ? 0.55 : 0.9));
@@ -16945,6 +16949,9 @@ function musStep(dt) {
 function musStop() {
   if (!MUS.on) return;
   MUS.on = false;
+  if (AUDIO.on && AUDIO.master) {
+    try { AUDIO.master.gain.linearRampToValueAtTime(0.55, AUDIO.ctx.currentTime + 1.5); } catch (e) {}
+  }
   let n = 0;
   const down = () => {
     if (MUS.on) return;
