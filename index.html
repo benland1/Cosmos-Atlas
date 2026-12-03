@@ -686,6 +686,21 @@ body.phone #timepanel{gap:7px}
 /* ------------------------------------------------------------- cinema */
 #cinema{position:fixed;inset:0;pointer-events:none;display:none;z-index:60}
 #cinema.show{display:block}
+#hopov{position:absolute;inset:0;opacity:0;pointer-events:none}
+#hopov svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#hopL{stroke:rgba(190,215,255,.55);stroke-width:1;stroke-dasharray:3 5}
+.hopm{position:absolute;left:0;top:0;width:0;height:0}
+.hopm i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;border:1px solid rgba(210,228,255,.75);box-shadow:0 0 12px rgba(120,170,255,.35)}
+.hopm.l b{left:auto;right:14px}
+.hopm b{position:absolute;left:14px;top:-22px;white-space:nowrap;font:500 10.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#e8f0ff;text-shadow:0 1px 8px #000}
+#hopD{position:absolute;transition:opacity .3s;left:0;top:0;white-space:nowrap;transform-origin:0 0;font:500 12px/1 var(--mono);letter-spacing:.08em;color:#fff;
+  padding:5px 8px;border-radius:5px;background:rgba(3,6,14,.55);border:1px solid rgba(255,255,255,.12)}
+#odo{position:absolute;left:calc(18px + var(--sal));top:calc(9.3vh + 14px);display:none;flex-direction:column;gap:4px;opacity:0}
+body.doc #odo{display:flex}
+#odo span{font:500 8.5px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:rgba(190,212,255,.6)}
+#odo b{font:400 clamp(15px,1.5vw,21px)/1.1 var(--mono);color:#f2f6ff;font-variant-numeric:tabular-nums;text-shadow:0 1px 14px #000}
+#odo em{font:400 10px/1 var(--mono);font-style:normal;letter-spacing:.08em;color:rgba(200,218,255,.55)}
+body.fallmode #odo{display:none}
 body.cinema #topbar,body.cinema #info,body.cinema #bottom,body.cinema #ladder,
 body.cinema #labels,body.cinema #hint,body.cinema #events,body.cinema #relbar,
 body.cinema #divebar,body.cinema #flybar,body.cinema #tour,body.cinema #tlbar,
@@ -1474,6 +1489,10 @@ body.bdayopen #ladder,body.bdayopen #relbar,body.bdayopen #lcbar{display:none!im
     <button id="docNext" aria-label="Next stop">&#8250;</button>
     <button id="docMute">voice on</button>
     <button id="docRec">&#9679; rec</button></div>
+  <div id="hopov"><svg><line id="hopL"/></svg>
+    <div class="hopm" id="hopA"><i></i><b></b></div><div class="hopm" id="hopB"><i></i><b></b></div>
+    <div id="hopD"></div></div>
+  <div id="odo"><span>Distance from Earth</span><b id="odoV"></b><em id="odoL"></em></div>
   <div id="bhdhud">
     <div><span>Distance from the centre</span><b><i id="bhdR" style="font-style:normal">—</i> the horizon’s radius</b></div>
     <div><span>Above the horizon</span><b id="bhdK">—</b></div>
@@ -9540,17 +9559,17 @@ function updateSolar(realm, tc, days) {
 
     /* ---- orbit lines */
     if (o.orbit) {
-      const showOrb = W.showOrbits && (o.parent
+      const showOrb = W.showOrbits && (!W.orbitMajor || HOP_ORBITS.has(o.id)) && (o.parent
         ? (W.dist < (o.moonEl.a * 1e3) * 120 && W.dist > (o.moonEl.a * 1e3) * 0.04)
         : (W.dist > _gp.length() * 0.012));
       o.orbit.visible = showOrb;
       if (showOrb) {
         if (o.parent) {
           o.orbit.position.copy(_tmp.copy(o.parent._pos).sub(cp).divideScalar(u));
-          o.orbit.material.opacity = 0.14 * fade;
+          o.orbit.material.opacity = 0.14 * fade * (W.orbitA != null ? W.orbitA : 1);
         } else {
           o.orbit.material.opacity = THREE.MathUtils.clamp(
-            0.30 * fade * Math.min(1, W.dist / (_gp.length() * 0.09)), 0, 0.42);
+            0.30 * fade * Math.min(1, W.dist / (_gp.length() * 0.09)), 0, 0.42) * (W.orbitA != null ? W.orbitA : 1);
         }
       }
     }
@@ -10619,11 +10638,10 @@ function buildMilkyWay(GAL) {
   g.add(pts);
   g.userData.mat = mat;
 
-  // the Sun is 26,700 ly from the centre — offset so the model is heliocentric
-  g.position.set(-26700, 0, 0);
+  // the Sun is 26,700 ly from the centre, which lies towards galactic
+  // longitude 0 (+x) — so the model's centre sits there, on Sagittarius A*
   g.applyMatrix4(GAL);
-  const inv = new THREE.Matrix4().copy(GAL);
-  g.position.copy(new THREE.Vector3(-26700, 0, 0).applyMatrix4(GAL));
+  g.position.copy(new THREE.Vector3(26700, 0, 0).applyMatrix4(GAL));
   return g;
 }
 
@@ -12066,7 +12084,7 @@ function updateSmallBodies(solar, jd) {
   }
   for (const o of SB.craft) {
     if (!o.path) continue;
-    const show = W.showOrbits && W.dist > 3e11 && fade > 0.01;
+    const show = W.showOrbits && !W.orbitMajor && W.dist > 3e11 && fade > 0.01;
     o.path.visible = show;
     o.path.material.opacity = 0.22 * fade;
   }
@@ -16888,6 +16906,17 @@ function longShotKeys() {
 
 /* --------------------------------------------------------------- playback */
 const _ckA = new THREE.Vector3(), _ckB = new THREE.Vector3();
+const _ckC = new THREE.Vector3(), _ckD = new THREE.Vector3(), _ckE = new THREE.Vector3();
+function dirOf(y, p, out) { const c = Math.cos(p); return out.set(Math.sin(y) * c, Math.sin(p), Math.cos(y) * c); }
+/* spherical interpolation between two unit vectors */
+function slerpUnit(a, b, t, out) {
+  const d = THREE.MathUtils.clamp(a.dot(b), -1, 1);
+  const om = Math.acos(d);
+  if (om < 1e-4) return out.copy(a).lerp(b, t).normalize();
+  const so = Math.sin(om);
+  if (so < 1e-4) return out.copy(a).lerp(b, t).normalize();
+  return out.copy(a).multiplyScalar(Math.sin((1 - t) * om) / so).addScaledVector(b, Math.sin(t * om) / so);
+}
 
 function easeInOut(u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
 function shortAngle(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d; }
@@ -16922,6 +16951,7 @@ function stopShot(quiet) {
   if (!CINE.on) return;
   CINE.on = false; W.cineHold = false;
   W.fov = CINE.savedFov; W.roll = 0; W.lookTurn = 0; W.rate = CINE.savedRate;
+  W.orbitA = 1; W.orbitMajor = false; CINE.hop = null;
   if (CINE.doc && DOC.film && DOC.film.id === 'fall') W.time = CINE.savedTime;
   W.playing = CINE.savedPlaying;
   if (CINE.savedShow) {
@@ -16948,6 +16978,129 @@ function cineSeg(t) {
   let i = 0;
   while (i < K.length - 2 && t >= K[i + 1].t) i++;
   return i;
+}
+
+/* during a hop, only the orbits that tell the story */
+const HOP_ORBITS = new Set(['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'moon']);
+const _hpA = new THREE.Vector3(), _hpN = new THREE.Vector3(), _hpU = new THREE.Vector3(), _hpD = new THREE.Vector3();
+function smoothRange(a, b, x) { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+/* u: 0..1 through the hop. Returns null when the two places are close enough
+   that a plain move already shows both. */
+function cineHop(a, b, u, sep) {
+  const asp = Math.min(1, innerWidth / Math.max(1, innerHeight));
+  const tanH = Math.tan(25 * DEG) * asp;
+  const wide = 0.95 * sep / tanH;
+  if (!(wide > 1.6 * Math.max(a.d, b.d))) return null;
+  const s = easeInOut(u);
+  const w = smoothRange(0, 0.36, u) * (1 - smoothRange(0.64, 1, u));
+  const f = smoothRange(0.24, 0.76, u);
+  const lb = Math.log(a.d) + (Math.log(b.d) - Math.log(a.d)) * s;
+  const lw = Math.log(wide * (0.95 + 0.1 * u));
+  const d = Math.exp(lb + (lw - lb) * w);
+  /* look at the gap side-on, a little above the plane it lies in */
+  _hpA.subVectors(_ckB, _ckA).normalize();
+  _hpN.set(_hpA.z, 0, -_hpA.x);
+  if (_hpN.lengthSq() < 1e-8) _hpN.set(1, 0, 0);
+  _hpN.normalize();
+  const cy = a.y + (shortAngle(a.y, b.y) - a.y) * s;
+  const cp = a.p + (b.p - a.p) * s;
+  /* which side to watch from is settled once per hop, so it can never flip */
+  const ym = a.y + (shortAngle(a.y, b.y) - a.y) * 0.5;
+  if (_hpN.x * Math.sin(ym) + _hpN.z * Math.cos(ym) < 0) _hpN.negate();
+  _hpU.crossVectors(_hpA, _hpN).normalize();
+  if (_hpU.y < 0) _hpU.negate();
+  _hpD.copy(_hpN).multiplyScalar(Math.cos(0.42)).addScaledVector(_hpU, Math.sin(0.42)).normalize();
+  const wy = Math.atan2(_hpD.x, _hpD.z), wp = Math.asin(THREE.MathUtils.clamp(_hpD.y, -1, 1));
+  return { f, d, w, yaw: cy + (shortAngle(cy, wy) - cy) * w, pitch: cp + (wp - cp) * w };
+}
+
+/* ---------------------------------------------- hop markers and the odometer */
+const _hoP = new THREE.Vector3();
+function hopName(k, o) { return k.lbl || o.name || o.id; }
+function hopScreen(o, pos) {
+  const R = W.realms[o.realm];
+  _hoP.copy(pos).sub(W.camPos).divideScalar(R.unit);
+  return screenOf(_hoP, R.cam);
+}
+function fmtSpan(m) {
+  const ly = m / 9.4607e15;
+  if (ly >= 1e6) return fmtLy(ly);
+  if (ly >= 10) return fmtNum(ly) + ' light-years';
+  if (ly >= 0.05) return ly.toFixed(1) + ' light-years';
+  const au = m / 1.496e11;
+  if (au >= 30) return fmtNum(au) + ' AU';
+  const km = m / 1e3;
+  if (km >= 1e9) return (km / 1e9).toFixed(1) + ' billion km';
+  if (km >= 1e6) return (km / 1e6).toFixed(km < 1e7 ? 1 : 0) + ' million km';
+  return fmtNum(km < 1e4 ? km : Math.round(km / 100) * 100) + ' km';
+}
+/* how long light takes to cover it, while that is still a human-sized number */
+function fmtLight(m) {
+  const s = m / 299792458;
+  if (s < 0.01) return '';
+  if (s < 90) return 'light takes ' + s.toFixed(s < 10 ? 2 : 0) + ' seconds';
+  if (s < 5400) return 'light takes ' + Math.round(s / 60) + ' minutes';
+  if (s < 172800) return 'light takes ' + (s / 3600).toFixed(1) + ' hours';
+  if (s < 3.156e7 * 0.5) return 'light takes ' + Math.round(s / 86400) + ' days';
+  return '';
+}
+function hopUi() {
+  const ov = $('#hopov'), od = $('#odo');
+  if (!ov || !od) return;
+  const tour = CINE.on && CINE.doc && DOC.film && DOC.film.id === 'tour';
+  const h = tour ? CINE.hop : null;
+  const A = h ? Math.pow(THREE.MathUtils.clamp((h.w - 0.25) / 0.6, 0, 1), 1.2) : 0;
+  if (A > 0.01) {
+    h.oa.getPos(_ckA); h.ob.getPos(_ckB);
+    const pa = hopScreen(h.oa, _ckA), pb = hopScreen(h.ob, _ckB);
+    const ma = $('#hopA'), mb = $('#hopB'), ln = $('#hopL'), dl = $('#hopD');
+    const place = (m, p, nm) => {
+      if (!p) { m.style.opacity = 0; return; }
+      m.style.opacity = 1; m.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;
+      m.classList.toggle('l', p[0] > innerWidth * 0.6);
+      const t = m.querySelector('b'); if (t.textContent !== nm) t.textContent = nm;
+    };
+    place(ma, pa, hopName(h.a, h.oa)); place(mb, pb, hopName(h.b, h.ob));
+    if (pa && pb) {
+      ln.setAttribute('x1', pa[0]); ln.setAttribute('y1', pa[1]);
+      ln.setAttribute('x2', pb[0]); ln.setAttribute('y2', pb[1]);
+      ln.style.opacity = 1;
+      const txt = fmtSpan(h.sep);
+      if (dl.dataset.t !== txt) { dl.dataset.t = txt; dl.textContent = txt; }
+      dl.style.opacity = Math.hypot(pa[0] - pb[0], pa[1] - pb[1]) > 170 ? 1 : 0;
+      dl.style.transform = `translate(${((pa[0] + pb[0]) / 2).toFixed(1)}px,${((pa[1] + pb[1]) / 2).toFixed(1)}px) translate(-50%,12px)`;
+    } else { ln.style.opacity = 0; dl.style.opacity = 0; }
+  }
+  /* a stop can point something out: the Sun, lost among the galaxy's stars */
+  let MA = 0;
+  const st = tour && !(A > 0.01) && DOC.stops[DOC.cur];
+  if (st && st.mark) {
+    const mo = W.byId.get(st.mark.o);
+    const since = CINE.t - st.ta + 1.5;
+    MA = mo ? THREE.MathUtils.clamp(since / 1.5, 0, 1) * THREE.MathUtils.clamp((st.th + 3 - CINE.t) / 1.5, 0, 1) : 0;
+    if (MA > 0.01) {
+      mo.getPos(_ckA);
+      const p = hopScreen(mo, _ckA), m = $('#hopA');
+      if (p) {
+        m.style.opacity = 1; m.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`;
+        m.classList.toggle('l', p[0] > innerWidth * 0.6);
+        const t = m.querySelector('b'); if (t.textContent !== st.mark.t) t.textContent = st.mark.t;
+      } else MA = 0;
+      $('#hopB').style.opacity = 0; $('#hopL').style.opacity = 0; $('#hopD').style.opacity = 0;
+    }
+  }
+  ov.style.opacity = Math.max(A, MA).toFixed(3);
+  /* how far from home the camera is, all the way out and back */
+  if (tour) {
+    const e = W.byId.get('earth');
+    let m = 0;
+    if (e) { e.getPos(_ckA); m = Math.max(0, _ckA.distanceTo(W.camPos) - 6.371e6); }
+    const v = fmtSpan(m), lt = fmtLight(m);
+    const b = $('#odoV'), l = $('#odoL');
+    if (b.textContent !== v) b.textContent = v;
+    if (l.textContent !== lt) l.textContent = lt;
+    od.style.opacity = THREE.MathUtils.clamp(CINE.t / 3, 0, 1) * THREE.MathUtils.clamp((CINE.dur - CINE.t) / 3, 0, 1) * 0.92;
+  } else od.style.opacity = 0;
 }
 
 function stepCine(dt) {
@@ -16977,16 +17130,52 @@ function stepCine(dt) {
      soft maximum keeps the curve smooth and turns a 27,000 light year handover
      into a pull-back and a dive, without any of it being scripted. */
   const sep = _ckA.distanceTo(_ckB);
-  const off = Math.min(e, 1 - e) * sep * 1.6;
-  const dl = Math.exp(Math.log(a.d) + (Math.log(b.d) - Math.log(a.d)) * e);
-  const d = Math.sqrt(dl * dl + off * off);
-  W.dist = W.targetDist = Math.max(8, Math.min(d, cmbWallM()));
-
-  const yb = shortAngle(a.y, b.y);
-  W.yaw = W.tYaw = a.y + (yb - a.y) * e + (CINE.drift || 0) * 0.03;
-  W.pitch = W.tPitch = a.p + (b.p - a.p) * e;
-  W.fov = (a.fov || 52) + ((b.fov || 52) - (a.fov || 52)) * e;
-  W.roll = ((a.roll || 0) + ((b.roll || 0) - (a.roll || 0)) * e) * DEG;
+  /* A hop between two worlds: pull back until both are in the frame, cross
+     the gap side-on, then dive into the next one. */
+  const hop = b.hop ? cineHop(a, b, u, sep) : null;
+  CINE.hop = hop ? { w: hop.w, a, b, oa, ob, sep } : null;
+  if (hop) {
+    W.focus = hop.f < 0.5 ? oa : ob;
+    W.focusPos.lerpVectors(_ckA, _ckB, hop.f);
+    W.dist = W.targetDist = Math.max(8, Math.min(hop.d, cmbWallM()));
+    W.yaw = W.tYaw = hop.yaw + (CINE.drift || 0) * 0.03;
+    W.pitch = W.tPitch = hop.pitch;
+  } else if (CINE.doc && sep > 0 && sep < 0.9 * Math.max(a.d, b.d)) {
+    /* One place inside the other's view (the station and the Earth, Pluto and
+       the whole solar system): move the camera itself, in log distance from the
+       place we are heading for, so it backs straight out — or drops straight
+       in — and never cuts through a planet on the way. */
+    const dr = (CINE.drift || 0) * 0.03;
+    _ckC.copy(_ckA).sub(_ckB).addScaledVector(dirOf(a.y + dr, a.p, _ckD), a.d);
+    const rA = _ckC.length(), rB = b.d;
+    _ckC.divideScalar(rA || 1);
+    dirOf(b.y + dr, b.p, _ckD);
+    slerpUnit(_ckC, _ckD, e, _ckE);
+    const r = Math.exp(Math.log(rA) + (Math.log(rB) - Math.log(rA)) * e);
+    /* look where we are going; on the way in, hand the gaze to the arrival as
+       soon as the camera is close enough for the old anchor to drift off frame */
+    const k = (1 - e) * Math.min(1, r / rA);
+    W.focus = k > 0.5 ? oa : ob;
+    W.focusPos.lerpVectors(_ckB, _ckA, k);
+    _ckC.copy(_ckB).addScaledVector(_ckE, r).sub(W.focusPos);
+    const L = Math.max(_ckC.length(), 8);
+    W.dist = W.targetDist = Math.min(L, cmbWallM());
+    W.yaw = W.tYaw = Math.atan2(_ckC.x, _ckC.z);
+    W.pitch = W.tPitch = Math.asin(THREE.MathUtils.clamp(_ckC.y / L, -1, 1));
+  } else {
+    const off = Math.min(e, 1 - e) * sep * 1.6;
+    const dl = Math.exp(Math.log(a.d) + (Math.log(b.d) - Math.log(a.d)) * e);
+    const d = Math.sqrt(dl * dl + off * off);
+    W.dist = W.targetDist = Math.max(8, Math.min(d, cmbWallM()));
+    const yb = shortAngle(a.y, b.y);
+    W.yaw = W.tYaw = a.y + (yb - a.y) * e + (CINE.drift || 0) * 0.03;
+    W.pitch = W.tPitch = a.p + (b.p - a.p) * e;
+  }
+  const hw = hop ? hop.w : 0;
+  W.fov = ((a.fov || 52) + ((b.fov || 52) - (a.fov || 52)) * e) * (1 - hw) + 50 * hw;
+  W.roll = ((a.roll || 0) + ((b.roll || 0) - (a.roll || 0)) * e) * DEG * (1 - hw);
+  /* orbits are a diagram: only while the gap between two worlds is on screen */
+  if (CINE.doc) { W.orbitA = hw * 0.8; W.showOrbits = hw > 0.01; W.orbitMajor = true; }
   CINE.blur = (a.blur || 0) + ((b.blur || 0) - (a.blur || 0)) * e;
   /* turning the head away from the subject, and a fade that the script owns */
   W.lookTurn = (a.look || 0) + ((b.look || 0) - (a.look || 0)) * e;
@@ -20060,6 +20249,7 @@ function animate() {
   if (REC.on) recFrame();
 
   updateLabels();
+  hopUi();
   updateHUD();
   if (!W.tour) syncURL();
 
@@ -22616,32 +22806,32 @@ function docScript() {
         'A thin skin of air and water, wrapped around a ball of rock and iron.',
         'Every creature that has ever lived — every forest, every ocean, every one of us — has lived within that delicate blue haze.',
         'Remarkably, it is the only place in the universe where we know, for certain, that life exists.'] },
-    { o: 'moon', d: 5.6e6, d2: 4.8e6, y: lit('moon', 0.35), p: 0.12, fov: 40, roll: 0.4, go: 9, hold: 6,
+    { o: 'moon', d: 5.6e6, d2: 4.8e6, y: lit('moon', 0.35), p: 0.12, fov: 40, roll: 0.4, go: 15, hold: 6,
       ttl: 'The faithful companion',
       say: ['Our Moon. Born, it seems, from a colossal collision more than four and a half billion years ago.',
         'Its gentle pull lifts the oceans twice each day, and so it sets the rhythm of life along every shore on Earth.',
         'Twelve people have walked upon it. And in April 2026, four more swept around its far side — farther from home than anyone had ever been.'] },
-    { o: 'sun', d: 5.4e9, d2: 4.6e9, y: 2.9, p: 0.3, fov: 52, roll: 0, go: 10, hold: 6,
+    { o: 'sun', d: 5.4e9, d2: 4.6e9, y: 2.9, p: 0.3, fov: 52, roll: 0, go: 16, hold: 6,
       ttl: 'The furnace',
       say: ['And this is the source of it all.',
         'Every second, the Sun turns four million tonnes of itself into pure energy.',
         'Light leaving its surface now will reach the Earth in a little over eight minutes… where it will be caught by a leaf.'] },
-    { o: 'mars', d: 2.3e7, d2: 1.9e7, y: lit('mars', 0.3), p: 0.18, fov: 42, roll: 0.6, go: 9, hold: 6,
+    { o: 'mars', d: 2.3e7, d2: 1.9e7, y: lit('mars', 0.3), p: 0.18, fov: 42, roll: 0.6, go: 16, hold: 6,
       ttl: 'The red planet',
       say: ['Mars. A cold and silent desert.',
         'Yet the dry valleys carved across its face tell us that water once flowed here — rivers, lakes, perhaps even a shallow sea.',
         'Whether anything ever lived in them remains one of the great questions of our time.'] },
-    { o: 'jupiter', d: 6.5e8, d2: 5.4e8, y: lit('jupiter', 0.25), p: 0.1, fov: 42, roll: -0.6, go: 9, hold: 6,
+    { o: 'jupiter', d: 6.5e8, d2: 5.4e8, y: lit('jupiter', 0.25), p: 0.1, fov: 42, roll: -0.6, go: 16, hold: 6,
       ttl: 'The giant',
       say: ['Jupiter is a giant in every sense — more than twice as massive as all the other planets put together.',
         'Its great red storm is wider than the Earth itself, and has been raging for well over a century.',
         'And circling it is Europa: a small, icy moon, hiding beneath its shell an ocean holding more water than all of Earth’s seas.'] },
-    { o: 'saturn', d: 8.6e8, d2: 7.4e8, y: lit('saturn', 0.45), p: 0.05, fov: 34, roll: 1.0, go: 9, hold: 7,
+    { o: 'saturn', d: 8.6e8, d2: 7.4e8, y: lit('saturn', 0.45), p: 0.05, fov: 34, roll: 1.0, go: 16, hold: 7,
       ttl: 'A ring of ice',
       say: ['Few sights in all of nature are quite so extraordinary.',
         'These rings stretch nearly three hundred thousand kilometres from edge to edge… and yet, in most places, they are only about ten metres thick.',
         'Countless fragments of ice, each on its own orbit — a delicate structure that may be younger than the dinosaurs.'] },
-    { o: 'pluto', d: 7e6, d2: 5.6e6, y: lit('pluto', 0.3), p: 0.2, fov: 40, roll: 0, go: 10, hold: 6,
+    { o: 'pluto', d: 7e6, d2: 5.6e6, y: lit('pluto', 0.3), p: 0.2, fov: 40, roll: 0, go: 17, hold: 6,
       ttl: 'A heart of ice',
       say: ['Far beyond, in the cold twilight at the edge of the planets, lies Pluto.',
         'When a spacecraft finally arrived in 2015, it found mountains of water ice, and a vast, heart-shaped plain of frozen nitrogen.',
@@ -22651,12 +22841,12 @@ function docScript() {
       say: ['Launched in 1977, the Voyager 1 spacecraft is now the most distant object our species has ever made.',
         'In 1990, from six billion kilometres away, it turned its camera around and took one last photograph of home.',
         'The Earth appeared as a single pale blue dot… less than a pixel, suspended in a sunbeam.'] },
-    { o: 'sun', d: 2.2e18, d2: 2.9e18, y: 5.1, p: 0.28, fov: 52, roll: -0.7, go: 11, hold: 6,
+    { o: 'sun', lbl: 'The Sun', d: 2.2e18, d2: 2.9e18, y: 5.1, p: 0.28, fov: 52, roll: -0.7, go: 11, hold: 6,
       ttl: 'The neighbours',
       say: ['Beyond our Sun, the distances become almost impossible to grasp.',
         'The nearest star, Proxima Centauri, is so far away that its light takes more than four years to reach us.',
         'And many of these stars, we now know, have planets of their own.'] },
-    { o: 'M42', d: 1.1e18, d2: 8.6e17, y: 5.45, p: 0.16, fov: 48, roll: 0.6, go: 10, hold: 6,
+    { o: 'M42', d: 1.1e18, d2: 8.6e17, y: 5.45, p: 0.16, fov: 48, roll: 0.6, go: 16, hold: 6,
       ttl: 'Where stars are born',
       say: ['In the sword of Orion, a great cloud of gas and dust is giving birth.',
         'Deep inside, new suns are igniting… and around some of them swirl the dusty discs from which planets may one day form.',
@@ -22666,12 +22856,12 @@ function docScript() {
       say: ['And here, at the very heart of our galaxy, lies something truly strange.',
         'A black hole, four million times the mass of the Sun.',
         'Nothing — not even light — can escape it. What you see is light bent by its gravity, circling the edge of the abyss.'] },
-    { o: 'sun', d: 1.4e21, d2: 1.7e21, y: 6.8, p: 0.62, fov: 56, roll: 0, go: 13, hold: 6,
+    { o: 'bh:sgra', lbl: 'Milky Way', mark: { o: 'sun', t: 'The Sun · you are here' }, d: 1.4e21, d2: 1.7e21, y: 6.8, p: 0.62, fov: 56, roll: 0, go: 13, hold: 6,
       ttl: 'The Milky Way',
       say: ['Our galaxy, the Milky Way. A great spiral of several hundred billion stars.',
         'Our Sun is just one of them, in a quiet arm two thirds of the way out from the centre.',
         'It takes more than two hundred million years to complete a single orbit.'] },
-    { o: 'M31', d: 2.3e21, d2: 1.9e21, y: 7.2, p: 0.34, fov: 50, roll: -0.6, go: 11, hold: 6,
+    { o: 'M31', d: 2.3e21, d2: 1.9e21, y: 7.2, p: 0.34, fov: 50, roll: -0.6, go: 17, hold: 6,
       ttl: 'A neighbour approaching',
       say: ['Two and a half million light years away lies our nearest great neighbour, Andromeda.',
         'The light you see left it before there were any humans on Earth.',
@@ -22704,12 +22894,13 @@ function docKeys(stops) {
     const s = stops[k];
     t += s.go;
     s.ta = t;
-    K.push({ t, o: s.o, d: s.d, y: s.y, p: s.p, fov: s.fov, roll: s.roll, blur: s.blur || 0, look: s.look || 0, fade: s.fade || 0 });
+    K.push({ t, o: s.o, d: s.d, y: s.y, p: s.p, fov: s.fov, roll: s.roll, blur: s.blur || 0, look: s.look || 0, fade: s.fade || 0,
+      hop: k > 0 && !s.nohop, lbl: s.lbl, mark: s.mark });
     t += s.hold;
     s.th = t;
     K.push({ t, o: s.o, d: s.d2, y: s.y + (s.dy != null ? s.dy : 0.16), p: s.p + 0.02, fov: s.fov,
       roll: s.roll2 != null ? s.roll2 : (s.roll || 0) * 0.6, blur: s.blur || 0,
-      look: s.look2 != null ? s.look2 : (s.look || 0), fade: s.fade2 != null ? s.fade2 : (s.fade || 0) });
+      look: s.look2 != null ? s.look2 : (s.look || 0), fade: s.fade2 != null ? s.fade2 : (s.fade || 0), lbl: s.lbl, mark: s.mark });
   }
   /* a final breath on the Earth, then the fade */
   const last = stops[stops.length - 1];
