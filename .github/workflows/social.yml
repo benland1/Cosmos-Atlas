@@ -1,0 +1,55 @@
+name: Social clips
+
+# Renders the next few days of vertical clips for the Cosmos Atlas Instagram and
+# TikTok accounts and publishes them, with queue.json, on the "social" release.
+# It never posts anything itself: the n8n workflow "Cosmos Atlas — Daily Short"
+# reads queue.json and posts the clip for the day.
+
+on:
+  schedule:
+    - cron: "23 9 * * *"        # 01:23 Pacific in winter, 02:23 in summer
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Days to keep ready, counting today"
+        default: "3"
+      max_renders:
+        description: "Most clips to render in this run"
+        default: "3"
+      clip:
+        description: "Force a clip id from social/catalog.json (optional)"
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: social-clips
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-inter fonts-roboto
+          pip install -q playwright==1.49.1
+          google-chrome --version
+      - name: Render and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python social/run.py --days "${{ inputs.days || '3' }}" --max-renders "${{ inputs.max_renders || '3' }}" ${{ inputs.clip && format('--clip {0}', inputs.clip) || '' }}
+      - name: Keep the schedule alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/social.yml/enable" || true

@@ -1,0 +1,164 @@
+{
+  "_about": "Every clip the daily job can make. 'order' is the posting rotation; a clip is used once per pass through the list. Each clip has two hooks: hook A is used on the first pass, hook B if the list is ever run through a second time.",
+  "site": "cosmos.cool",
+  "base_tags": ["#space", "#astronomy", "#universe", "#cosmos", "#science"],
+  "cta": "Fly there yourself, free in your browser: cosmos.cool",
+  "order": [
+    "fall-bent-light", "tour-saturn", "tour-pale-blue-dot", "fall-photon-sphere", "tour-iss", "tour-andromeda",
+    "fall-horizon", "tour-sun", "tour-pluto", "tour-cosmic-web", "fall-sgr-a", "tour-moon",
+    "tour-jupiter", "fall-time-slows", "tour-oldest-light", "tour-mars", "fall-disc", "tour-orion",
+    "tour-milky-way", "fall-last-orbit", "tour-earth", "tour-neighbours", "tour-black-hole", "fall-far-away", "tour-home"
+  ],
+  "clips": {
+    "tour-iss": {
+      "spec": {"type": "doc", "film": "tour", "stop": 0},
+      "hooks": ["16 sunrises. Every single day.", "People live up here. Right now."],
+      "caption": "Four hundred kilometres up, the Sun rises sixteen times a day. The International Space Station circles the planet at nearly eight kilometres every second.",
+      "tags": ["#iss", "#spacestation", "#earth"]
+    },
+    "tour-earth": {
+      "spec": {"type": "doc", "film": "tour", "stop": 1},
+      "hooks": ["The only place we know life exists", "Everything that ever lived, lived here"],
+      "caption": "A thin skin of air and water around a ball of rock and iron. Every creature that has ever lived has lived inside that blue haze.",
+      "tags": ["#earth", "#planetearth", "#bluemarble"]
+    },
+    "tour-moon": {
+      "spec": {"type": "doc", "film": "tour", "stop": 2},
+      "hooks": ["The Moon was born in a collision", "Only 12 people have walked here"],
+      "caption": "Our Moon was born, it seems, from a colossal collision more than four and a half billion years ago. Its pull lifts the oceans twice a day.",
+      "tags": ["#moon", "#artemis", "#apollo"]
+    },
+    "tour-sun": {
+      "spec": {"type": "doc", "film": "tour", "stop": 3},
+      "hooks": ["The Sun burns 4 million tonnes a second", "This light is 8 minutes old"],
+      "caption": "Every second, the Sun turns four million tonnes of itself into pure energy. The light leaving it now reaches Earth in a little over eight minutes.",
+      "tags": ["#sun", "#solarsystem", "#star"]
+    },
+    "tour-mars": {
+      "spec": {"type": "doc", "film": "tour", "stop": 4},
+      "hooks": ["Rivers once flowed on Mars", "Was Mars ever alive?"],
+      "caption": "Mars is a cold, silent desert. But its dry valleys say water once flowed here: rivers, lakes, perhaps a shallow sea.",
+      "tags": ["#mars", "#redplanet", "#solarsystem"]
+    },
+    "tour-jupiter": {
+      "spec": {"type": "doc", "film": "tour", "stop": 5},
+      "hooks": ["This storm is wider than Earth", "Jupiter outweighs every other planet combined"],
+      "caption": "Jupiter is more than twice as massive as all the other planets put together, and its great red storm is wider than the Earth.",
+      "tags": ["#jupiter", "#europa", "#solarsystem"]
+    },
+    "tour-saturn": {
+      "spec": {"type": "doc", "film": "tour", "stop": 6},
+      "hooks": ["Saturn's rings are only 10 metres thick", "300,000 km wide. 10 metres thick."],
+      "caption": "Saturn's rings stretch nearly three hundred thousand kilometres from edge to edge and, in most places, are only about ten metres thick.",
+      "tags": ["#saturn", "#saturnrings", "#solarsystem"]
+    },
+    "tour-pluto": {
+      "spec": {"type": "doc", "film": "tour", "stop": 7},
+      "hooks": ["Pluto has a heart made of ice", "6 billion km from the Sun, and still changing"],
+      "caption": "When a spacecraft finally reached Pluto in 2015, it found mountains of water ice and a vast, heart-shaped plain of frozen nitrogen.",
+      "tags": ["#pluto", "#newhorizons", "#solarsystem"]
+    },
+    "tour-pale-blue-dot": {
+      "spec": {"type": "doc", "film": "tour", "stop": 8},
+      "hooks": ["Earth, from 6 billion kilometres away", "The farthest thing humans ever built"],
+      "caption": "In 1990, from six billion kilometres away, Voyager 1 turned its camera around for one last photograph of home. Earth was less than a pixel.",
+      "tags": ["#voyager", "#palebluedot", "#nasa"]
+    },
+    "tour-neighbours": {
+      "spec": {"type": "doc", "film": "tour", "stop": 9},
+      "hooks": ["The nearest star is 4 years away. At light speed.", "How far is the star next door?"],
+      "caption": "The nearest star, Proxima Centauri, is so far away that its light takes more than four years to reach us.",
+      "tags": ["#stars", "#proximacentauri", "#lightyear"]
+    },
+    "tour-orion": {
+      "spec": {"type": "doc", "film": "tour", "stop": 10},
+      "hooks": ["Stars are being born here right now", "Our Sun was born in a cloud like this"],
+      "caption": "In the sword of Orion, a great cloud of gas and dust is giving birth to new suns. Our own Sun was born in a nursery much like it.",
+      "tags": ["#orionnebula", "#nebula", "#stars"]
+    },
+    "tour-black-hole": {
+      "spec": {"type": "doc", "film": "tour", "stop": 11, "render_scale": 1.25},
+      "hooks": ["This is at the centre of our galaxy", "4 million Suns. One black hole."],
+      "caption": "At the heart of the Milky Way lies a black hole four million times the mass of the Sun. What you see is light bent by its gravity.",
+      "tags": ["#blackhole", "#sagittariusa", "#milkyway"]
+    },
+    "tour-milky-way": {
+      "spec": {"type": "doc", "film": "tour", "stop": 12},
+      "hooks": ["One lap of the galaxy takes 200 million years", "You are here."],
+      "caption": "The Milky Way is a spiral of several hundred billion stars. Our Sun takes more than two hundred million years to complete a single orbit.",
+      "tags": ["#milkyway", "#galaxy", "#stars"]
+    },
+    "tour-andromeda": {
+      "spec": {"type": "doc", "film": "tour", "stop": 13},
+      "hooks": ["This galaxy is coming towards us", "This light is older than humanity"],
+      "caption": "Andromeda is two and a half million light years away, and it is coming towards us. In four or five billion years the two galaxies may merge.",
+      "tags": ["#andromeda", "#galaxy", "#milkyway"]
+    },
+    "tour-cosmic-web": {
+      "spec": {"type": "doc", "film": "tour", "stop": 14},
+      "hooks": ["Every dot here is a real galaxy", "This is the largest structure there is"],
+      "caption": "Pull back far enough and whole galaxies become specks. Each point is a real galaxy mapped by astronomers, strung into a web around great empty voids.",
+      "tags": ["#cosmicweb", "#galaxies", "#cosmology"]
+    },
+    "tour-oldest-light": {
+      "spec": {"type": "doc", "film": "tour", "stop": 15},
+      "hooks": ["This is the edge of what can be seen", "The oldest light in the universe"],
+      "caption": "This faint glow is the oldest light in the universe, released less than four hundred thousand years after it all began.",
+      "tags": ["#bigbang", "#cmb", "#cosmology"]
+    },
+    "tour-home": {
+      "spec": {"type": "doc", "film": "tour", "stop": 16},
+      "hooks": ["From the edge of everything, back home", "The most precious place we know"],
+      "caption": "Of all the worlds we know, only one is home to forests and oceans, to birdsong, to us.",
+      "tags": ["#earth", "#home", "#palebluedot"]
+    },
+    "fall-sgr-a": {
+      "spec": {"type": "doc", "film": "fall", "stop": 0, "render_scale": 1.25},
+      "hooks": ["Nothing returns from this place", "Let's fall into a black hole"],
+      "caption": "Twenty-six thousand light-years from home, at the centre of our galaxy, lies a black hole four million times the mass of the Sun. Part 1 of the fall.",
+      "tags": ["#blackhole", "#sagittariusa", "#milkyway"]
+    },
+    "fall-disc": {
+      "spec": {"type": "doc", "film": "fall", "stop": 1, "render_scale": 1.25},
+      "hooks": ["Why one side of a black hole is brighter", "This gas moves near the speed of light"],
+      "caption": "Gas circling a black hole moves at a large fraction of the speed of light and is heated until it glows. The brighter side is the gas rushing towards you.",
+      "tags": ["#blackhole", "#accretiondisk", "#physics"]
+    },
+    "fall-bent-light": {
+      "spec": {"type": "doc", "film": "fall", "stop": 2, "render_scale": 1.25},
+      "hooks": ["That arc is NOT above the black hole", "You're seeing behind a black hole"],
+      "caption": "The arc of light over a black hole is not above it at all. It is the far side of the disc, its light bent right over the top by gravity.",
+      "tags": ["#blackhole", "#gravity", "#physics"]
+    },
+    "fall-last-orbit": {
+      "spec": {"type": "doc", "film": "fall", "stop": 3, "render_scale": 1.25},
+      "hooks": ["Past this line, you can only fall", "The last safe orbit around a black hole"],
+      "caption": "Inside this distance nothing can circle a black hole in a steady orbit. From here on, matter can only fall.",
+      "tags": ["#blackhole", "#gravity", "#physics"]
+    },
+    "fall-photon-sphere": {
+      "spec": {"type": "doc", "film": "fall", "stop": 4, "render_scale": 1.25},
+      "hooks": ["Here you could see the back of your own head", "Where light itself goes in circles"],
+      "caption": "Close enough to a black hole, gravity bends light into a circle. Hover there and look sideways and you could, in principle, see the back of your own head.",
+      "tags": ["#blackhole", "#light", "#relativity"]
+    },
+    "fall-time-slows": {
+      "spec": {"type": "doc", "film": "fall", "stop": 5, "render_scale": 1.25},
+      "hooks": ["Time slows down right here", "The whole universe in one bright circle"],
+      "caption": "Hover just above a black hole's horizon and the whole universe shrinks into a single bright circle overhead, while time outside races ahead.",
+      "tags": ["#blackhole", "#timedilation", "#relativity"]
+    },
+    "fall-horizon": {
+      "spec": {"type": "doc", "film": "fall", "stop": 6, "render_scale": 1.25},
+      "hooks": ["The point of no return", "An event horizon is not a surface"],
+      "caption": "The event horizon is not a surface. There is nothing there to touch. It is simply the point of no return.",
+      "tags": ["#blackhole", "#eventhorizon", "#physics"]
+    },
+    "fall-far-away": {
+      "spec": {"type": "doc", "film": "fall", "stop": 7, "render_scale": 1.25},
+      "hooks": ["Every star you see orbits this", "Our whole galaxy turns around this dot"],
+      "caption": "From a safe distance it is only a small, dark circle. And yet every star in the night sky, and our own Sun, is slowly turning around it.",
+      "tags": ["#blackhole", "#milkyway", "#galaxy"]
+    }
+  }
+}
