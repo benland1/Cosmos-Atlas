@@ -22443,7 +22443,7 @@ const DOC = {
 
 /* Recorded narration (ElevenLabs stock voice "George"), one file per line:
    narr/nSS_L.mp3. The device voice is only a fallback when a file won't play. */
-function docUrl(n, i) { return 'narr/' + (DOC.pre || 'n') + String(n).padStart(2, '0') + '_' + i + '.mp3'; }
+function docUrl(n, i) { return 'narr/' + (DOC.pre || 'n') + String(n).padStart(2, '0') + '_' + i + '.mp3?v=joe'; }
 function docAudioEl() {
   if (DOC.el) return DOC.el;
   const el = new Audio();
@@ -22675,7 +22675,7 @@ function docScript() {
       ttl: 'A neighbour approaching',
       say: ['Two and a half million light years away lies our nearest great neighbour, Andromeda.',
         'The light you see left it before there were any humans on Earth.',
-        'And it is coming towards us. In four or five billion years, the two galaxies will meet… and slowly merge into one.'] },
+        'And it is coming towards us. In four or five billion years, the two galaxies may meet… and slowly merge into one.'] },
     { o: 'sun', d: 9e24, d2: 1.1e25, y: 7.95, p: 0.2, fov: 52, roll: 0, go: 11, hold: 6,
       ttl: 'The cosmic web',
       say: ['Pull back further still, and whole galaxies become mere specks of light.',
