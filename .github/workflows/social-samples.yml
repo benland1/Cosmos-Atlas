@@ -1,0 +1,71 @@
+name: Social samples
+
+# Renders screen-recording scenes from social/scenes.py side by side, for review.
+# Results go to the "social-samples" release; nothing here is posted anywhere.
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenes:
+        description: "Scene names, comma-separated (blank = all)"
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      scenes: ${{ steps.s.outputs.scenes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: s
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, sys
+          sys.path.insert(0, 'social'); import scenes
+          want = [x.strip() for x in "${{ inputs.scenes }}".split(',') if x.strip()] or list(scenes.SCENES)
+          print('scenes=' + json.dumps(want))
+          PY
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view social-samples -R "${{ github.repository }}" >/dev/null 2>&1 || \
+          gh release create social-samples -R "${{ github.repository }}" --title "Social samples" \
+            --notes "Review renders of the screen-recording scenes. Not posted." --latest=false
+  render:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        scene: ${{ fromJson(needs.list.outputs.scenes) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q playwright==1.49.1
+      - name: Render
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          python3 social/screen.py --scene "${{ matrix.scene }}" --out "sample_${{ matrix.scene }}.mp4" \
+            --site http://127.0.0.1:8765/index.html
+          D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "sample_${{ matrix.scene }}.mp4")
+          ins=""; i=0
+          for f in 0.06 0.16 0.3 0.45 0.6 0.75 0.88 0.97; do
+            ffmpeg -y -loglevel error -ss $(python3 -c "print($D*$f)") -i "sample_${{ matrix.scene }}.mp4" -frames:v 1 -vf scale=270:-1 f$i.jpg
+            ins="$ins -i f$i.jpg"; i=$((i+1))
+          done
+          ffmpeg -y -loglevel error $ins -filter_complex hstack=inputs=8 "sheet_${{ matrix.scene }}.jpg"
+          gh release upload social-samples "sample_${{ matrix.scene }}.mp4" "sheet_${{ matrix.scene }}.jpg" \
+            -R "${{ github.repository }}" --clobber

@@ -33,6 +33,20 @@
     const id = ++VC.id; VC.rafs.set(id, fn); return id;
   };
   window.cancelAnimationFrame = id => { if (VC.rafs.delete(id)) return; R.caf(id); };
+  /* CSS transitions and animations run on the real clock; pin each one to the
+     virtual clock so panels slide and fade at true speed in the film. */
+  VC.syncAnims = () => {
+    if (!document.getAnimations) return;
+    for (const an of document.getAnimations()) {
+      try {
+        if (an.__vc == null) { an.__vc = VC.t - (an.currentTime || 0); an.pause(); }
+        const ct = VC.t - an.__vc;
+        const end = an.effect && an.effect.getComputedTiming ? an.effect.getComputedTiming().endTime : Infinity;
+        if (isFinite(end) && ct >= end) { an.finish(); continue; }
+        an.currentTime = ct;
+      } catch (e) {}
+    }
+  };
   VC.freeze = () => { if (VC.frozen) return; VC.t = R.now(); VC.d0 = R.dnow() - VC.t; VC.frozen = true; };
   VC.step = ms => {
     const end = VC.t + ms;
@@ -46,6 +60,7 @@
       try { typeof tm.fn === 'function' && tm.fn(...tm.a); } catch (e) { console.error('[vc timer]', e && e.message); }
     }
     VC.t = end;
+    VC.syncAnims();
     const fr = [...VC.rafs.values()]; VC.rafs.clear();
     for (const fn of fr) { try { fn(VC.t); } catch (e) { console.error('[vc raf]', e && e.stack || e); } }
   };
