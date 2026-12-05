@@ -18,7 +18,6 @@
   "time-journey",
   "andromeda",
   "jupiter-moons",
-  "iss-live",
   "deep-dive",
   "sun-close",
   "earthrise",
@@ -284,6 +283,7 @@
   }
  },
  "_held": [
+  "iss-live",
   "pluto",
   "voyager"
  ]
