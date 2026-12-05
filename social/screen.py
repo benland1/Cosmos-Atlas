@@ -97,6 +97,12 @@ ACT_JS = r"""
         r.y = Math.atan2(dx / L, dz / L) + (k.dy || 0); r.p = Math.asin(dy / L) + (k.dp || 0);
         r.d = L + (k.past || 0);                 // positions are in metres
       }
+      if (k.lit && o) {                          // camera on the sunlit side of the target
+        const b = W.byId.get('sun');
+        const va = o.getPos(new (W.camPos.constructor)()), vb = b.getPos(new (W.camPos.constructor)());
+        const dx = vb.x - va.x, dy = vb.y - va.y, dz = vb.z - va.z, L = Math.hypot(dx, dy, dz) || 1;
+        r.y = Math.atan2(dx / L, dz / L) + (k.dy || 0); r.p = Math.asin(dy / L) + (k.dp || 0);
+      }
       if (k.behind && o) {                       // put this object behind the target, as seen by the camera
         const b = obj(k.behind);
         const va = o.getPos(new (W.camPos.constructor)()), vb = b.getPos(new (W.camPos.constructor)());
@@ -157,7 +163,7 @@ def render(name, out, site, dpr=None, hook=None):
         pg.evaluate(OVERLAY_JS)
         if sc.get("ladder"):
             pg.add_style_tag(content="#ladder{display:block!important;position:fixed!important;left:50%!important;right:auto!important;"
-                             "transform:translateX(-50%);bottom:78px!important;width:236px!important;z-index:40}")
+                             "transform:translateX(-50%);top:62px!important;bottom:auto!important;width:236px!important;z-index:40}")
         if sc.get("quiet_labels", True):
             pg.evaluate(r"""()=>{ for (const o of window.COSMOS.W.objects) {
               const id = String(o.id || '');

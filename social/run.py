@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import capture  # noqa: E402
+import screen  # noqa: E402
 
 TAG = "social"
 TZ = ZoneInfo("America/Los_Angeles")
@@ -104,7 +105,10 @@ def main():
             out = os.path.join(a.work, name)
             try:
                 t0 = time.time()
-                meta = capture.render(spec, out, site, 2, "swiftshader")
+                if spec.get("type") == "screen":
+                    meta = screen.render(spec["scene"], out, site, hook=hook)
+                else:
+                    meta = capture.render(spec, out, site, 2, "swiftshader")
                 if not (12 <= meta["seconds"] <= 46):
                     raise RuntimeError(f"clip is {meta['seconds']}s, outside 12–46 s")
                 if meta["bytes"] < 400_000:
@@ -112,7 +116,7 @@ def main():
                 sh("gh", "release", "upload", TAG, out, "-R", REPO, "--clobber")
                 tags = " ".join(dict.fromkeys(c.get("tags", []) + cat["base_tags"]))
                 q["items"].append({
-                    "date": date, "id": cid, "hook": hook, "title": meta.get("title") or cid,
+                    "date": date, "id": cid, "hook": hook, "title": meta.get("title") or cid, "style": spec.get("type", "doc"),
                     "caption": f"{c['caption']}\n\n{cat['cta']}\n\n{tags}",
                     "url": f"https://github.com/{REPO}/releases/download/{TAG}/{name}", "file": name,
                     "seconds": meta["seconds"], "bytes": meta["bytes"], "use": n_used + 1,
