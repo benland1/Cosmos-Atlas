@@ -68,7 +68,8 @@ ACT_JS = r"""
   const C = window.COSMOS, M = window.__MIS__, W = C.W;
   const q = s => document.querySelector(s);
   const obj = id => {
-    if (id === '@iss') { const i = C.findSat('ISS (ZARYA)'); const o = i >= 0 ? C.satObject(i) : null; return o || W.byId.get('earth'); }
+    if (id === '@iss') { const i = C.findSat('ISS (ZARYA)'); const o = i >= 0 ? C.satObject(i) : null;
+      return o || W.byId.get('sat:25544') || W.byId.get('earth'); }
     if (id === '@hubble') { const i = C.findSat('HST'); const o = i >= 0 ? C.satObject(i) : null; return o || W.byId.get('sat:20580') || W.byId.get('earth'); }
     return W.byId.get(id);
   };

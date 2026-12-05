@@ -93,8 +93,8 @@ SCENES = {
         {"t": 0,  "o": "bh:sgra", "d": 3.0e12, "y": 0.00, "p": 0.30, "fov": 48},
         {"t": 6,  "o": "bh:sgra", "d": 6.0e11, "y": 0.80, "p": 0.18, "fov": 46},
         {"t": 12, "o": "bh:sgra", "d": 1.6e11, "y": 1.60, "p": 0.07, "fov": 44, "roll": 1.2, "blur": 0.002},
-        {"t": 17, "o": "bh:sgra", "d": 9.0e10, "y": 2.30, "p": 0.04, "fov": 44, "roll": 1.5},
-        {"t": 21, "o": "bh:sgra", "d": 2.0e11, "y": 2.80, "p": 0.12, "fov": 46},
+        {"t": 16, "o": "bh:sgra", "d": 1.3e11, "y": 2.10, "p": 0.05, "fov": 44, "roll": 1.4},
+        {"t": 21, "o": "bh:sgra", "d": 7.0e11, "y": 2.60, "p": 0.16, "fov": 46, "roll": 0.6},
     ], 27, "Fly past the black hole at the centre of our galaxy", music="music/score2.mp3", moff=110, dpr=1.6),
 
     # 6 · Andromeda
@@ -152,11 +152,13 @@ SCENES = {
     "earthrise": S(
         hook="Watch Earth rise over the Moon", dur=24, music="music/score1.mp3", music_offset=160,
         setup=FLY.format(id="moon", d="6e6"),
-        steps=[("shot", 0.0, [
+        steps=[("js", 0.0, "COSMOS.W.rate=1"),
+               ("shot", 0.0, [
             {"t": 0,  "o": "earth", "toward": "moon", "past": 3.0e6, "dp": 0.0044, "fov": 18},
             {"t": 12, "o": "earth", "toward": "moon", "past": 3.0e6, "dp": 0.0049, "fov": 17},
             {"t": 24, "o": "earth", "toward": "moon", "past": 3.0e6, "dp": 0.0054, "fov": 16},
-        ], True)]),
+        ], True),
+               ("js", 0.05, "COSMOS.W.rate=1")]),
 
     # 13 · falling outward through the deep field, the clock running back to the Big Bang
     "deep-dive": S(

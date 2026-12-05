@@ -1,5 +1,5 @@
 {
- "_about": "Every clip the daily job can make: each is a screen recording of cosmos.cool being used (social/scenes.py). 'order' is the posting rotation; a clip is used once per pass through the list. The first pass uses hook A, a second pass hook B.",
+ "_about": "Every clip the daily job can make: each is a screen recording of cosmos.cool being used (social/scenes.py). 'order' is the posting rotation; a clip is used once per pass through the list. The first pass uses hook A, a second pass hook B. Scenes in _held are scripted but kept out of the rotation until they look right.",
  "site": "cosmos.cool",
  "base_tags": [
   "#space",
@@ -14,18 +14,16 @@
   "pillars-zoom",
   "hubble-live",
   "mars",
-  "iss-live",
-  "black-hole",
   "saturn-search",
-  "deep-dive",
-  "andromeda",
-  "earthrise",
-  "tonight-sky",
-  "voyager",
-  "jupiter-moons",
-  "sun-close",
   "time-journey",
-  "pluto"
+  "andromeda",
+  "jupiter-moons",
+  "iss-live",
+  "deep-dive",
+  "sun-close",
+  "earthrise",
+  "black-hole",
+  "tonight-sky"
  ],
  "clips": {
   "earth-to-edge": {
@@ -284,5 +282,9 @@
     "#solarsystem"
    ]
   }
- }
+ },
+ "_held": [
+  "pluto",
+  "voyager"
+ ]
 }
